@@ -1,0 +1,54 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TransactionType {
+  DEPOSIT
+  WITHDRAW
+  TRANSFER
+}
+
+model User {
+  id           String    @id @default(uuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  account      Account?
+
+  @@map("users")
+}
+
+model Account {
+  id            String        @id @default(uuid())
+  userId        String        @unique
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountNumber String        @unique
+  balance       Decimal       @db.Decimal(14, 2)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  sentTransfers Transaction[] @relation("sentTransfers")
+  receivedTransfers Transaction[] @relation("receivedTransfers")
+
+  @@map("accounts")
+}
+
+model Transaction {
+  id                String          @id @default(uuid())
+  type              TransactionType
+  amount            Decimal         @db.Decimal(14, 2)
+  senderAccountId   String?
+  receiverAccountId String?
+  description       String?
+  createdAt         DateTime        @default(now())
+  senderAccount     Account?        @relation("sentTransfers", fields: [senderAccountId], references: [id], onDelete: SetNull)
+  receiverAccount   Account?        @relation("receivedTransfers", fields: [receiverAccountId], references: [id], onDelete: SetNull)
+
+  @@map("transactions")
+}
